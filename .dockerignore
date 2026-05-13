@@ -1,0 +1,6 @@
+.git
+__pycache__
+legacy-python
+*.pyc
+*.pyo
+*.pyd

@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PT RSS Monitor - 登录</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .login-container {
+            width: 100%;
+            max-width: 420px;
+        }
+        .login-card {
+            background: var(--bg-glass);
+            backdrop-filter: blur(var(--blur));
+            border: 1px solid var(--border-glass);
+            border-radius: var(--radius-xl);
+            box-shadow: var(--shadow-lg);
+            padding: 40px 36px;
+        }
+        .login-logo {
+            text-align: center;
+            margin-bottom: 28px;
+        }
+        .login-logo .icon { font-size: 2.2rem; }
+        .login-logo h1 {
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin-top: 8px;
+            color: var(--text-primary);
+        }
+        .login-logo p {
+            font-size: 0.82rem;
+            color: var(--text-tertiary);
+            margin-top: 4px;
+        }
+        .login-tabs {
+            display: flex;
+            gap: 4px;
+            background: var(--bg-glass-dark);
+            border-radius: var(--radius-sm);
+            padding: 3px;
+            margin-bottom: 24px;
+        }
+        .login-tab {
+            flex: 1;
+            padding: 8px;
+            border: none;
+            background: transparent;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--text-tertiary);
+            cursor: pointer;
+            transition: var(--transition);
+            font-family: inherit;
+        }
+        .login-tab.active {
+            background: var(--accent);
+            color: var(--text-white);
+            box-shadow: var(--shadow-sm);
+        }
+        .login-form { display: flex; flex-direction: column; gap: 16px; }
+        .login-form .form-group label {
+            display: block;
+            font-size: 0.82rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+        }
+        .login-btn {
+            width: 100%;
+            padding: 12px;
+            background: var(--accent);
+            color: var(--text-white);
+            border: none;
+            border-radius: var(--radius-sm);
+            font-size: 0.92rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            font-family: inherit;
+            margin-top: 4px;
+        }
+        .login-btn:hover { background: var(--accent-hover); transform: translateY(-1px); }
+        .login-error {
+            display: none;
+            padding: 10px 14px;
+            background: rgba(248, 113, 113, 0.12);
+            border: 1px solid rgba(248, 113, 113, 0.25);
+            border-radius: var(--radius-sm);
+            color: var(--danger);
+            font-size: 0.82rem;
+            text-align: center;
+        }
+        .login-error.show { display: block; }
+        .theme-toggle-login {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--bg-glass);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border-glass);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 1.1rem;
+            transition: var(--transition);
+        }
+        .theme-toggle-login:hover { background: var(--bg-glass-hover); }
+    </style>
+</head>
+<body>
+    <!-- 主题切换 -->
+    <button class="theme-toggle-login" onclick="toggleTheme()" title="切换主题">
+        <span id="theme-icon-login">☀️</span>
+    </button>
+
+    <div class="login-container">
+        <div class="login-card">
+            <div class="login-logo">
+                <div class="icon">🔖</div>
+                <h1>PT Monitor</h1>
+                <p>RSS 种子监控中心</p>
+            </div>
+
+            <!-- Tab 切换 -->
+            <div class="login-tabs">
+                <button class="login-tab active" onclick="switchTab('password')">🔑 用户名密码</button>
+                <button class="login-tab" onclick="switchTab('passkey')">🛡️ 通行密钥</button>
+            </div>
+
+            <div id="error-msg" class="login-error"></div>
+
+            <!-- 密码登录表单 -->
+            <form id="form-password" class="login-form" onsubmit="return doLogin(event, 'password')">
+                <div class="form-group">
+                    <label>用户名</label>
+                    <input class="form-input" id="login-username" type="text" placeholder="请输入用户名" autocomplete="username" required>
+                </div>
+                <div class="form-group">
+                    <label>密码</label>
+                    <input class="form-input" id="login-password" type="password" placeholder="请输入密码" autocomplete="current-password" required>
+                </div>
+                <button type="submit" class="login-btn">登 录</button>
+            </form>
+
+            <!-- 通行密钥登录表单 -->
+            <form id="form-passkey" class="login-form" style="display:none" onsubmit="return doLogin(event, 'passkey')">
+                <div class="form-group">
+                    <label>通行密钥</label>
+                    <input class="form-input" id="login-passkey" type="password" placeholder="请输入通行密钥" required>
+                </div>
+                <button type="submit" class="login-btn">使用密钥登录</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // 主题
+        function initTheme() {
+            const saved = localStorage.getItem('pt-theme') || 'light';
+            document.documentElement.setAttribute('data-theme', saved);
+            updateThemeIcon();
+        }
+        function toggleTheme() {
+            const current = document.documentElement.getAttribute('data-theme');
+            const next = current === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', next);
+            localStorage.setItem('pt-theme', next);
+            updateThemeIcon();
+        }
+        function updateThemeIcon() {
+            const theme = document.documentElement.getAttribute('data-theme');
+            const el = document.getElementById('theme-icon-login');
+            if (el) el.textContent = theme === 'dark' ? '🌙' : '☀️';
+        }
+        initTheme();
+
+        // Tab 切换
+        function switchTab(tab) {
+            document.querySelectorAll('.login-tab').forEach((t, i) => {
+                t.classList.toggle('active', (tab === 'password' && i === 0) || (tab === 'passkey' && i === 1));
+            });
+            document.getElementById('form-password').style.display = tab === 'password' ? 'flex' : 'none';
+            document.getElementById('form-passkey').style.display = tab === 'passkey' ? 'flex' : 'none';
+            document.getElementById('error-msg').classList.remove('show');
+        }
+
+        // 登录
+        async function doLogin(e, method) {
+            e.preventDefault();
+            const errEl = document.getElementById('error-msg');
+            errEl.classList.remove('show');
+
+            let body = { method };
+            if (method === 'password') {
+                body.username = document.getElementById('login-username').value;
+                body.password = document.getElementById('login-password').value;
+            } else {
+                body.passkey = document.getElementById('login-passkey').value;
+            }
+
+            try {
+                const resp = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body)
+                });
+                const data = await resp.json();
+                if (resp.ok) {
+                    window.location.href = '/';
+                } else {
+                    errEl.textContent = data.error || '登录失败';
+                    errEl.classList.add('show');
+                }
+            } catch (err) {
+                errEl.textContent = '网络错误';
+                errEl.classList.add('show');
+            }
+            return false;
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PT RSS Monitor</title>
+    <meta name="description" content="PT RSS 种子监控 - TMDB 识别 - qBittorrent 推送">
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<div class="app-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-logo">
+            <h1>📡 PT Monitor</h1>
+            <p>RSS 种子监控中心</p>
+        </div>
+        <nav class="sidebar-nav">
+            <div class="nav-item active" data-page="dashboard">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+                仪表盘
+            </div>
+            <div class="nav-item" data-page="subscriptions">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="7" width="20" height="15" rx="2" ry="2"/><polyline points="17 2 12 7 7 2"/></svg>
+                我的订阅
+            </div>
+            <div class="nav-item" data-page="torrents">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                种子列表
+            </div>
+            <div class="nav-item" data-page="rss">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 11a9 9 0 019 9"/><path d="M4 4a16 16 0 0116 16"/><circle cx="5" cy="19" r="1"/></svg>
+                RSS 源管理
+            </div>
+            <div class="nav-item" data-page="rules">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                自动规则
+            </div>
+            <div class="nav-item" data-page="settings">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+                设置
+            </div>
+        </nav>
+        <!-- 底部操作 -->
+        <div class="sidebar-footer" style="padding:16px;margin-top:auto;display:flex;flex-direction:column;gap:8px">
+            <button class="btn btn-ghost" style="width:100%;justify-content:center;font-size:0.82rem" onclick="toggleTheme()">
+                <span id="theme-icon">☀️</span> <span id="theme-text">切换主题</span>
+            </button>
+            <button class="btn btn-ghost" style="width:100%;justify-content:center;font-size:0.82rem;color:var(--danger)" onclick="doLogout()">
+                🚪 退出登录
+            </button>
+        </div>
+    </aside>
+
+    <!-- Main -->
+    <main class="main-content">
+
+        <!-- 仪表盘 -->
+        <section class="page-section active" id="page-dashboard">
+            <div class="page-header">
+                <h2>仪表盘</h2>
+                <div class="page-header-actions">
+                    <button class="btn btn-primary" onclick="refreshAllSources()">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>
+                        刷新全部
+                    </button>
+                </div>
+            </div>
+            <div class="stats-grid" id="stats-grid"></div>
+            <div class="dashboard-panels">
+                <div class="glass-card dashboard-panel">
+                    <div class="glass-card-header">
+                        <h3 style="font-size:0.95rem;font-weight:600">📺 订阅概览</h3>
+                        <a href="#" class="panel-link" onclick="navigateTo('subscriptions');return false">查看全部 →</a>
+                    </div>
+                    <div class="glass-card-body">
+                        <div class="sub-preview-list" id="sub-preview-list"></div>
+                    </div>
+                </div>
+                <div class="glass-card dashboard-panel">
+                    <div class="glass-card-header">
+                        <h3 style="font-size:0.95rem;font-weight:600">📥 最近下载</h3>
+                    </div>
+                    <div class="glass-card-body">
+                        <ul class="download-list" id="download-list"></ul>
+                    </div>
+                </div>
+                <div class="glass-card dashboard-panel">
+                    <div class="glass-card-header">
+                        <h3 style="font-size:0.95rem;font-weight:600">⏱ 最近活动</h3>
+                    </div>
+                    <div class="glass-card-body">
+                        <ul class="activity-list" id="activity-list"></ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 我的订阅 -->
+        <section class="page-section" id="page-subscriptions">
+            <div class="page-header">
+                <h2>我的订阅</h2>
+                <div class="page-header-actions">
+                    <button class="btn btn-ghost" onclick="checkSubscriptions()">⚡ 检查匹配</button>
+                    <button class="btn btn-primary" onclick="showSearchSubscribeModal()">+ 添加订阅</button>
+                </div>
+            </div>
+            <div class="subscription-grid" id="subscription-grid"></div>
+        </section>
+
+        <!-- 种子列表 -->
+        <section class="page-section" id="page-torrents">
+            <div class="page-header">
+                <h2>种子列表</h2>
+                <div class="page-header-actions">
+                    <button class="btn btn-ghost" onclick="identifyAll()">🔍 全部识别</button>
+                </div>
+            </div>
+            <!-- 批量操作栏 -->
+            <div class="batch-bar" id="batch-bar" style="display:none">
+                <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+                    <span id="batch-count">已选 0 个</span>
+                    <button class="btn btn-success btn-sm" onclick="batchDownload()">📥 批量下载</button>
+                    <button class="btn btn-ghost btn-sm" onclick="batchDelete()" style="color:var(--danger)">🗑 批量删除</button>
+                    <button class="btn btn-ghost btn-sm" onclick="selectAllTorrents()">☑ 全选</button>
+                    <button class="btn btn-ghost btn-sm" onclick="clearSelection()">✖ 取消</button>
+                </div>
+            </div>
+            <div class="filter-bar">
+                <input class="form-input" id="filter-search" type="text" placeholder="搜索片名…" oninput="debounceLoadTorrents()">
+                <select class="form-select" id="filter-status" onchange="loadTorrents()">
+                    <option value="">全部状态</option>
+                    <option value="new">新增</option>
+                    <option value="identified">已识别</option>
+                    <option value="unidentified">未识别</option>
+                    <option value="downloaded">已下载</option>
+                </select>
+                <select class="form-select" id="filter-type" onchange="loadTorrents()">
+                    <option value="">全部类型</option>
+                    <option value="movie">电影</option>
+                    <option value="tv">剧集</option>
+                </select>
+            </div>
+            <div class="torrent-grid" id="torrent-grid"></div>
+            <div class="pagination" id="pagination"></div>
+        </section>
+
+        <!-- RSS 源管理 -->
+        <section class="page-section" id="page-rss">
+            <div class="page-header">
+                <h2>RSS 源管理</h2>
+                <div class="page-header-actions">
+                    <button class="btn btn-primary" onclick="showAddSourceModal()">+ 添加源</button>
+                </div>
+            </div>
+            <div class="glass-card">
+                <div class="glass-card-body" style="padding:0">
+                    <table class="data-table" id="rss-table">
+                        <thead>
+                            <tr>
+                                <th>名称</th>
+                                <th>站点</th>
+                                <th>URL</th>
+                                <th>状态</th>
+                                <th>刷新间隔</th>
+                                <th>最后刷新</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="rss-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- 自动规则 -->
+        <section class="page-section" id="page-rules">
+            <div class="page-header">
+                <h2>自动规则</h2>
+                <div class="page-header-actions">
+                    <button class="btn btn-ghost" onclick="checkRules()">⚡ 立即检查</button>
+                    <button class="btn btn-primary" onclick="showAddRuleModal()">+ 添加规则</button>
+                </div>
+            </div>
+            <div class="glass-card">
+                <div class="glass-card-body" style="padding:0">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>规则名称</th>
+                                <th>关键词</th>
+                                <th>最低评分</th>
+                                <th>分辨率</th>
+                                <th>类型</th>
+                                <th>启用</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="rules-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- 设置 -->
+        <section class="page-section" id="page-settings">
+            <div class="page-header">
+                <h2>设置</h2>
+            </div>
+            <div class="glass-card">
+                <div class="glass-card-body">
+                    <!-- TMDB -->
+                    <div class="settings-section">
+                        <h3>🎬 TMDB 配置</h3>
+                        <div class="form-group">
+                            <label class="form-label">API Key</label>
+                            <div class="settings-row">
+                                <input class="form-input" id="set-tmdb-key" type="text" placeholder="输入 TMDB API Key">
+                                <button class="btn btn-ghost" onclick="testTmdb()">测试</button>
+                            </div>
+                            <div id="tmdb-test-result"></div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">语言</label>
+                            <select class="form-select" id="set-tmdb-lang" style="width:200px">
+                                <option value="zh-CN">简体中文</option>
+                                <option value="zh-TW">繁体中文</option>
+                                <option value="en-US">English</option>
+                                <option value="ja-JP">日本語</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- qBittorrent 下载器列表 -->
+                    <div class="settings-section">
+                        <h3>📥 下载器管理</h3>
+                        <div id="qb-clients-list"></div>
+                        <button class="btn btn-ghost" onclick="showAddQbModal()" style="margin-top:12px">+ 添加下载器</button>
+                    </div>
+
+
+                    <!-- 自动刷新 -->
+                    <div class="settings-section">
+                        <h3>⏱ 自动刷新</h3>
+                        <div class="form-group">
+                            <label class="form-label">刷新间隔（秒）</label>
+                            <input class="form-input" id="set-interval" type="number" min="60" step="60" placeholder="300" style="width:200px">
+                        </div>
+                        <div class="form-group" style="display:flex;align-items:center;gap:12px">
+                            <label class="form-label" style="margin:0">自动 TMDB 识别</label>
+                            <label class="toggle">
+                                <input type="checkbox" id="set-auto-identify">
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Emby 去重 -->
+                    <div class="settings-section">
+                        <h3>📺 Emby 去重</h3>
+                        <div class="form-group" style="display:flex;align-items:center;gap:12px">
+                            <label class="form-label" style="margin:0">启用 Emby 集数去重</label>
+                            <label class="toggle">
+                                <input type="checkbox" id="set-emby-dedup">
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Emby 地址</label>
+                            <input class="form-input" id="set-emby-host" placeholder="http://emby:8096" style="width:100%">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">API Key</label>
+                            <input class="form-input" id="set-emby-api-key" placeholder="Emby API Key" style="width:100%">
+                        </div>
+                        <div style="font-size:0.78rem;color:var(--text-tertiary);margin-top:4px">
+                            启用后，订阅下载前会检查 Emby 库中是否已有该集，已入库则跳过。仅对剧集(TV)生效。
+                        </div>
+                    </div>
+
+                    <!-- 订阅默认模板 -->
+                    <div class="settings-section collapsible">
+                        <h3 class="collapsible-header" onclick="this.parentElement.classList.toggle('open')">📋 订阅默认模板 <span class="collapse-icon">▶</span></h3>
+                        <div class="collapsible-body">
+                            <p style="font-size:0.82rem;color:var(--text-tertiary);margin-bottom:12px">新建订阅（包含 Telegram Bot）时自动使用以下默认值</p>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label class="form-label">分辨率</label>
+                                    <input class="form-input" id="set-sub-resolution" placeholder="如: 2160p,1080p">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">编码</label>
+                                    <input class="form-input" id="set-sub-codec" placeholder="如: x265,HEVC">
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label class="form-label">来源</label>
+                                    <input class="form-input" id="set-sub-source" placeholder="如: BluRay,WEB-DL">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">制作组</label>
+                                    <input class="form-input" id="set-sub-group" placeholder="如: FRDS,HDHome">
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label class="form-label">站点筛选</label>
+                                    <input class="form-input" id="set-sub-site" placeholder="如: HDHome,Audiences">
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label class="form-label">qB 保存路径</label>
+                                    <input class="form-input" id="set-sub-save-path" placeholder="留空 = 默认路径">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">qB 分类</label>
+                                    <input class="form-input" id="set-sub-qb-category" placeholder="留空 = 无分类">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 安全设置 -->
+                    <div class="settings-section">
+                        <h3>🔒 安全设置</h3>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">登录用户名</label>
+                                <input class="form-input" id="set-auth-username" type="text" placeholder="admin">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">新密码（留空不修改）</label>
+                                <input class="form-input" id="set-auth-password" type="password" placeholder="输入新密码">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">通行密钥</label>
+                            <div class="settings-row">
+                                <input class="form-input" id="set-auth-passkey" type="text" placeholder="通行密钥" readonly>
+                                <button class="btn btn-ghost" onclick="regeneratePasskey()">🔄 重新生成</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 辅助识别规则 -->
+                    <div class="settings-section collapsible">
+                        <h3 class="collapsible-header" onclick="this.parentElement.classList.toggle('open')">🧠 辅助识别规则 <span class="collapse-icon">▶</span></h3>
+                        <div class="collapsible-body">
+                            <p style="font-size:0.82rem;color:var(--text-tertiary);margin-bottom:12px">自动识别时，将原始片名中匹配的文本替换为目标文本后搜索 TMDB</p>
+                            <div id="identify-rules-list"></div>
+                            <div class="form-row" style="margin-top:12px;gap:8px;align-items:flex-end">
+                                <div class="form-group" style="flex:1">
+                                    <label class="form-label">匹配文本</label>
+                                    <input class="form-input" id="add-ir-pattern" placeholder="例: Her Blaze 2026">
+                                </div>
+                                <div class="form-group" style="flex:1">
+                                    <label class="form-label">替换为</label>
+                                    <input class="form-input" id="add-ir-replacement" placeholder="例: Her Blaze">
+                                </div>
+                                <button class="btn btn-ghost" onclick="addIdentifyRule()" style="height:40px">+ 添加</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Telegram Bot -->
+                    <div class="settings-section collapsible">
+                        <h3 class="collapsible-header" onclick="this.parentElement.classList.toggle('open')">🤖 Telegram Bot <span class="collapse-icon">▶</span></h3>
+                        <div class="collapsible-body">
+                            <div class="form-group">
+                                <label class="form-label">总开关</label>
+                                <div class="settings-row">
+                                    <label class="toggle">
+                                        <input type="checkbox" id="set-tg-enabled">
+                                        <span class="toggle-slider"></span>
+                                    </label>
+                                    <span style="font-size:0.82rem;color:var(--text-secondary)">启用 Telegram Bot</span>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Bot Token</label>
+                                <input class="form-input" id="set-tg-token" placeholder="123456:ABC-DEF...">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Chat ID</label>
+                                <input class="form-input" id="set-tg-chat-id" placeholder="你的 Telegram Chat ID">
+                            </div>
+                            <p style="font-size:0.82rem;color:var(--text-tertiary);margin:12px 0 8px">通知开关（可单独关闭某类通知）：</p>
+                            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+                                <div class="settings-row" style="gap:8px">
+                                    <label class="toggle"><input type="checkbox" id="set-tg-rss-success"><span class="toggle-slider"></span></label>
+                                    <span style="font-size:0.8rem">RSS 更新成功</span>
+                                </div>
+                                <div class="settings-row" style="gap:8px">
+                                    <label class="toggle"><input type="checkbox" id="set-tg-rss-fail"><span class="toggle-slider"></span></label>
+                                    <span style="font-size:0.8rem">RSS 更新失败</span>
+                                </div>
+                                <div class="settings-row" style="gap:8px">
+                                    <label class="toggle"><input type="checkbox" id="set-tg-sub-success"><span class="toggle-slider"></span></label>
+                                    <span style="font-size:0.8rem">订阅下载成功</span>
+                                </div>
+                                <div class="settings-row" style="gap:8px">
+                                    <label class="toggle"><input type="checkbox" id="set-tg-sub-fail"><span class="toggle-slider"></span></label>
+                                    <span style="font-size:0.8rem">订阅下载失败</span>
+                                </div>
+                                <div class="settings-row" style="gap:8px">
+                                    <label class="toggle"><input type="checkbox" id="set-tg-rule-success"><span class="toggle-slider"></span></label>
+                                    <span style="font-size:0.8rem">规则下载成功</span>
+                                </div>
+                                <div class="settings-row" style="gap:8px">
+                                    <label class="toggle"><input type="checkbox" id="set-tg-rule-fail"><span class="toggle-slider"></span></label>
+                                    <span style="font-size:0.8rem">规则下载失败</span>
+                                </div>
+                            </div>
+                            <p style="font-size:0.78rem;color:var(--text-tertiary);margin-top:12px">
+                                💡 命令: <code>匹配</code> | <code>订阅 剧名</code> | <code>清空清空清空</code> | <code>识别 A=&gt;B</code>
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- 配置备份 -->
+                    <div class="settings-section collapsible">
+                        <h3 class="collapsible-header" onclick="this.parentElement.classList.toggle('open')">💾 配置备份 <span class="collapse-icon">▶</span></h3>
+                        <div class="collapsible-body">
+                            <p style="font-size:0.82rem;color:var(--text-tertiary);margin-bottom:12px">
+                                导出/导入所有设置（不含种子列表），支持 WebDAV 自动增量备份。
+                            </p>
+                            <div style="display:flex;gap:10px;margin-bottom:16px">
+                                <button class="btn btn-ghost" onclick="exportConfig()">📤 导出配置</button>
+                                <button class="btn btn-ghost" onclick="document.getElementById('import-config-file').click()">📥 导入配置</button>
+                                <input type="file" id="import-config-file" accept=".json" style="display:none" onchange="importConfig(this)">
+                            </div>
+                            <hr style="border-color:var(--border-primary);margin:16px 0">
+                            <p style="font-size:0.82rem;font-weight:600;margin-bottom:8px">☁️ WebDAV 自动备份</p>
+                            <div class="form-group">
+                                <label class="form-label">总开关</label>
+                                <div class="settings-row">
+                                    <label class="toggle">
+                                        <input type="checkbox" id="set-webdav-enabled">
+                                        <span class="toggle-slider"></span>
+                                    </label>
+                                    <span style="font-size:0.82rem;color:var(--text-secondary)">启用 WebDAV 自动备份</span>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">WebDAV URL</label>
+                                <input class="form-input" id="set-webdav-url" placeholder="https://dav.example.com">
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label class="form-label">用户名</label>
+                                    <input class="form-input" id="set-webdav-username" placeholder="user">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">密码</label>
+                                    <input class="form-input" id="set-webdav-password" type="password" placeholder="password">
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label class="form-label">远程路径</label>
+                                    <input class="form-input" id="set-webdav-path" placeholder="/">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">备份间隔 (分钟)</label>
+                                    <input class="form-input" id="set-webdav-interval" type="number" min="1" placeholder="60">
+                                </div>
+                            </div>
+                            <div style="display:flex;gap:10px;margin-top:8px">
+                                <button class="btn btn-ghost" onclick="testWebdav()">🔗 测试连接</button>
+                                <button class="btn btn-ghost" onclick="manualWebdavBackup()">📤 立即备份</button>
+                                <button class="btn btn-ghost" onclick="importFromWebdav()">📥 从 WebDAV 导入</button>
+                            </div>
+                            <div id="webdav-test-result"></div>
+                        </div>
+                    </div>
+
+                    <button class="btn btn-primary" onclick="saveSettings()">💾 保存设置</button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toast-container"></div>
+
+<!-- Modal Overlay -->
+<div class="modal-overlay" id="modal-overlay">
+    <div class="modal" id="modal">
+        <div class="modal-header">
+            <h3 id="modal-title">标题</h3>
+            <button class="modal-close" onclick="closeModal()">×</button>
+        </div>
+        <div class="modal-body" id="modal-body"></div>
+        <div class="modal-footer" id="modal-footer"></div>
+    </div>
+</div>
+
+<script src="/js/app.js"></script>
+</body>
+</html>
